@@ -32,9 +32,9 @@ def translate_text():
         return jsonify({"error": "Please enter some text."}), 400
     if len(text) > 5000:
         return jsonify({"error": "Text is too long (max 5000 characters)."}), 400
-    if source != "auto" and source not in LANGUAGE_CODES:
+    if not isinstance(source, str) or (source != "auto" and source not in LANGUAGE_CODES):
         return jsonify({"error": "Please choose a valid source language."}), 400
-    if target not in LANGUAGE_CODES:
+    if not isinstance(target, str) or target not in LANGUAGE_CODES:
         return jsonify({"error": "Please choose a valid target language."}), 400
 
     try:
