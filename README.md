@@ -2,36 +2,42 @@
 
 Task 1 of my CodeAlpha AI internship.
 
-A web app where you enter some text, choose the source and target language, and get the translation. Made with Flask and a translation API.
+A simple web app for translating text between 35 languages. It is built with Flask and can use Google Translate, Google Cloud Translation, or Microsoft Translator.
 
 ## Features
 
-- Choose source and target language (35 languages), or let it detect the source language
-- Swap button to switch the languages
-- Copy button for the translated text
-- Listen button (text to speech) using gTTS
-- Character counter and Ctrl+Enter to translate
+- Choose a source and target language, or detect the source automatically
+- Swap the selected languages
+- Copy translated text
+- Listen to text using text-to-speech
+- Character counter and Ctrl+Enter shortcut
+- Text input limited to 5,000 characters
 
-## Translation API
+## Translation services
 
-By default it uses Google Translate through the `deep-translator` library, which doesn't need an API key.
+By default, the app uses Google Translate through the `deep-translator` library and does not need an API key.
 
-It can also use the official APIs if you set a key:
+You can optionally configure an official service:
 
 - Google Cloud Translation: set the `GOOGLE_API_KEY` environment variable
 - Microsoft Translator: set `AZURE_TRANSLATOR_KEY` and `AZURE_TRANSLATOR_REGION`
 
-## Files
+If both keys are set, Google Cloud Translation is used first.
 
-- `app.py` - Flask server with the `/translate` and `/speak` routes
-- `translator.py` - functions that call the translation APIs
-- `templates/index.html` - the user interface
+## Project files
 
-## How to run
+- `app.py` - Flask app and its web routes
+- `translator.py` - translation service functions
+- `templates/index.html` - translator interface
+- `requirements.txt` - Python dependencies
 
-```
+## Run locally
+
+```bash
 pip install -r requirements.txt
 python app.py
 ```
 
-Then open http://127.0.0.1:5000 in the browser.
+Open http://127.0.0.1:5000 in your browser.
+
+Debug mode is off by default. Only enable it for local development by setting `FLASK_DEBUG=1`.
