@@ -11,11 +11,13 @@ LANGUAGE_CODES = set(LANGUAGES.values())
 
 
 @app.route("/")
+@app.route("/api/index")
 def home():
     return render_template("index.html", languages=LANGUAGES)
 
 
 @app.route("/translate", methods=["POST"])
+@app.route("/api/index/translate", methods=["POST"])
 def translate_text():
     if not request.is_json:
         return jsonify({"error": "Please send the request as JSON."}), 400
@@ -46,6 +48,7 @@ def translate_text():
 
 
 @app.route("/speak")
+@app.route("/api/index/speak")
 def speak():
     text = request.args.get("text", "").strip()
     lang = request.args.get("lang", "en")
