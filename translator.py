@@ -1,7 +1,8 @@
 # Translation functions.
-# Uses Google Cloud or Microsoft Translator when configured, and otherwise
-# falls back to Google Translate through deep-translator.
+# Uses Google Cloud or Microsoft Translator when configured. Otherwise it
+# tries Google Translate first and falls back to MyMemory if Google is busy.
 
+import html
 import os
 
 import requests
@@ -56,6 +57,27 @@ def microsoft_translate(text, source, target, key, region):
     return response.json()[0]["translations"][0]["text"]
 
 
+def mymemory_translate(text, source, target):
+    source_code = "autodetect" if source == "auto" else source
+    response = requests.get(
+        "https://api.mymemory.translated.net/get",
+        params={"q": text, "langpair": source_code + "|" + target},
+        headers={"User-Agent": "CodeAlphaLanguageTranslator/1.0"},
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+    data = response.json()
+
+    if data.get("responseStatus") != 200:
+        raise RuntimeError(data.get("responseDetails", "The backup translation service is unavailable."))
+
+    translated = data.get("responseData", {}).get("translatedText")
+    if not translated:
+        raise RuntimeError("The backup translation service returned no translation.")
+
+    return html.unescape(translated)
+
+
 def translate(text, source, target):
     supported_codes = set(LANGUAGES.values())
     if source != "auto" and source not in supported_codes:
@@ -79,4 +101,9 @@ def translate(text, source, target):
             os.getenv("AZURE_TRANSLATOR_REGION", "global"),
         )
 
-    return GoogleTranslator(source=source, target=target).translate(text)
+    try:
+        return GoogleTranslator(source=source, target=target).translate(text)
+    except Exception:
+        # Google Translate's public endpoint can temporarily rate-limit requests.
+        # Use a separate service rather than failing the whole translation.
+        return mymemory_translate(text, source, target)
