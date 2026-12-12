@@ -1,135 +1,205 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Language Translator</title>
+  <meta name="theme-color" content="#f6f5ef">
+  <title>Lingua — Language Translator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
   <style>
+    :root {
+      --paper: #f6f5ef;
+      --ink: #202b27;
+      --muted: #77817a;
+      --green: #285b48;
+      --green-dark: #1e4637;
+      --line: #e5e7df;
+      --white: #fffefa;
+      --accent: #e5a16f;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f0f4f8;
+      min-height: 100vh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "DM Sans", sans-serif;
     }
-    .container {
-      max-width: 900px;
-      margin: 50px auto;
-      padding: 0 15px;
-    }
-    h1 { text-align: center; color: #1c3d5a; }
-    .box {
-      background: white;
-      border-radius: 10px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      padding: 20px;
-    }
-    .languages {
+    .topbar {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 26px 28px;
       display: flex;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 15px;
+      justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-weight: 700; letter-spacing: -.4px; }
+    .brand-mark {
+      width: 35px; height: 35px; display: grid; place-items: center;
+      border-radius: 11px; background: var(--green); color: white; font-size: 17px;
+    }
+    .brand-name { font-size: 17px; }
+    .top-note { color: var(--muted); font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; }
+    main { max-width: 1000px; margin: 46px auto 70px; padding: 0 24px; }
+    .intro { text-align: center; margin-bottom: 34px; }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--green);
+      font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+    }
+    .eyebrow:before, .eyebrow:after { content: ""; width: 20px; height: 1px; background: #b8c6ba; }
+    h1 {
+      margin: 15px 0 10px; font: 700 clamp(38px, 6vw, 58px)/1.08 "Playfair Display", Georgia, serif;
+      letter-spacing: -1.7px;
+    }
+    h1 span { color: var(--green); font-style: italic; }
+    .intro p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.7; }
+    .translator {
+      background: var(--white); border: 1px solid var(--line); border-radius: 20px;
+      padding: 24px; box-shadow: 0 18px 55px rgba(39, 58, 46, .07);
+    }
+    .language-bar {
+      display: grid; grid-template-columns: 1fr 48px 1fr; gap: 12px;
+      align-items: center; margin-bottom: 18px;
+    }
+    .language-field { min-width: 0; }
+    .field-label {
+      display: block; margin: 0 0 8px 3px; color: var(--muted);
+      font-size: 10px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase;
     }
     select {
-      flex: 1;
-      padding: 9px;
-      font-size: 15px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
+      width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line);
+      border-radius: 10px; background: #fbfbf7; color: var(--ink);
+      font: 600 14px "DM Sans", sans-serif; outline: none;
     }
+    select:focus, textarea:focus { border-color: #8eaa98; box-shadow: 0 0 0 3px rgba(40, 91, 72, .08); }
     #swap {
-      padding: 8px 12px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      background: white;
-      cursor: pointer;
+      width: 42px; height: 42px; margin-top: 18px; border: 1px solid var(--line);
+      border-radius: 50%; background: white; color: var(--green); font-size: 18px;
+      cursor: pointer; transition: .2s ease;
     }
-    .text-areas {
-      display: flex;
-      gap: 15px;
+    #swap:hover { background: var(--green); color: white; transform: rotate(180deg); }
+    .text-areas { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .text-panel {
+      overflow: hidden; border: 1px solid var(--line); border-radius: 13px; background: #fff;
     }
-    .text-areas > div { flex: 1; }
+    .panel-heading {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 13px 15px; border-bottom: 1px solid #eff0ea;
+      color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
+    }
+    .panel-dot { width: 7px; height: 7px; display: inline-block; margin-right: 7px; border-radius: 50%; background: var(--accent); }
+    .text-panel.output-panel { background: #f8faf6; }
     textarea {
-      width: 100%;
-      height: 200px;
-      padding: 12px;
-      font-size: 16px;
-      font-family: Arial, sans-serif;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-      box-sizing: border-box;
-      resize: vertical;
+      display: block; width: 100%; height: 190px; padding: 17px 16px; resize: vertical;
+      border: 0; outline: none; background: transparent; color: var(--ink);
+      font: 15px/1.7 "DM Sans", sans-serif;
     }
-    #output { background: #f8f9fa; }
-    .small-buttons { margin-top: 6px; }
+    textarea::placeholder { color: #a6ada6; }
+    textarea:focus { box-shadow: none; }
+    .panel-footer {
+      min-height: 45px; padding: 7px 12px; display: flex; align-items: center;
+      justify-content: space-between; border-top: 1px solid #eff0ea;
+    }
+    .small-buttons { display: flex; gap: 7px; }
     .small-buttons button {
-      padding: 5px 10px;
-      font-size: 13px;
-      border: 1px solid #ccc;
-      border-radius: 4px;
-      background: white;
-      cursor: pointer;
+      padding: 6px 10px; border: 1px solid var(--line); border-radius: 7px;
+      background: white; color: #526159; font: 500 11px "DM Sans", sans-serif; cursor: pointer;
     }
-    #count { float: right; font-size: 13px; color: gray; margin-top: 8px; }
+    .small-buttons button:hover { border-color: #9ab09f; color: var(--green); }
+    #count { color: #9aa29b; font-size: 11px; }
     #translateBtn {
-      display: block;
-      width: 100%;
-      margin-top: 15px;
-      padding: 12px;
-      font-size: 16px;
-      background: #1971c2;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
+      width: 100%; min-height: 52px; margin-top: 18px; border: 0; border-radius: 10px;
+      background: var(--green); color: white; font: 700 14px "DM Sans", sans-serif;
+      letter-spacing: .3px; cursor: pointer; transition: background .2s, transform .2s;
     }
-    #translateBtn:hover { background: #1864ab; }
-    #translateBtn:disabled { opacity: 0.7; cursor: wait; }
-    #error { color: red; margin-top: 10px; }
+    #translateBtn:hover { background: var(--green-dark); transform: translateY(-1px); }
+    #translateBtn:disabled { opacity: .7; cursor: wait; transform: none; }
+    #error { min-height: 20px; margin-top: 10px; color: #b84c3c; font-size: 12px; text-align: center; }
+    .hint { margin-top: 16px; color: #929b93; font-size: 11px; text-align: center; }
+    .hint kbd { padding: 2px 5px; border: 1px solid #dfe3dc; border-radius: 4px; background: #fff; font: inherit; }
+    footer { margin-top: 36px; color: #9aa29b; font-size: 11px; text-align: center; letter-spacing: .3px; }
     @media (max-width: 650px) {
-      .text-areas { flex-direction: column; }
+      .topbar { padding: 20px; }
+      .top-note { display: none; }
+      main { margin-top: 28px; padding: 0 14px; }
+      .translator { padding: 15px; border-radius: 15px; }
+      .language-bar { grid-template-columns: 1fr 38px 1fr; gap: 7px; }
+      #swap { width: 36px; height: 36px; font-size: 15px; }
+      select { padding: 0 8px; font-size: 12px; }
+      .text-areas { grid-template-columns: 1fr; }
+      textarea { height: 145px; }
+      h1 { letter-spacing: -1px; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>Language Translator</h1>
-    <div class="box">
-      <div class="languages">
-        <select id="source" aria-label="Source language">
-          <option value="auto">Detect language</option>
-          {% for name, code in languages.items() %}
-          <option value="{{ code }}">{{ name }}</option>
-          {% endfor %}
-        </select>
-        <button id="swap" type="button" title="Swap languages" aria-label="Swap languages">&lt;-&gt;</button>
-        <select id="target" aria-label="Target language">
-          {% for name, code in languages.items() %}
-          <option value="{{ code }}" {% if code == "hi" %}selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
+  <header class="topbar">
+    <div class="brand"><div class="brand-mark">文</div><span class="brand-name">lingua</span></div>
+    <div class="top-note">A little closer, in every language</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow">Words bring us together</div>
+      <h1>Say it in <span>another language.</span></h1>
+      <p>Translate a thought, a message or a whole paragraph.<br>Make yourself understood, wherever you are.</p>
+    </section>
+
+    <section class="translator" aria-label="Language translator">
+      <div class="language-bar">
+        <div class="language-field">
+          <label class="field-label" for="source">Translate from</label>
+          <select id="source" aria-label="Source language">
+            <option value="auto">Detect language</option>
+            {% for name, code in languages.items() %}
+            <option value="{{ code }}">{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button id="swap" type="button" title="Swap languages" aria-label="Swap languages">⇄</button>
+        <div class="language-field">
+          <label class="field-label" for="target">Translate to</label>
+          <select id="target" aria-label="Target language">
+            {% for name, code in languages.items() %}
+            <option value="{{ code }}" {% if code == "hi" %}selected{% endif %}>{{ name }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
 
       <div class="text-areas">
-        <div>
-          <textarea id="input" placeholder="Enter text here" maxlength="5000" aria-label="Text to translate"></textarea>
-          <div class="small-buttons">
-            <button type="button" onclick="speak(input.value, source.value)">Listen</button>
-            <button type="button" onclick="clearText()">Clear</button>
+        <div class="text-panel">
+          <div class="panel-heading"><span><i class="panel-dot"></i>Your text</span><span>01</span></div>
+          <textarea id="input" placeholder="Write or paste something here..." maxlength="5000" aria-label="Text to translate"></textarea>
+          <div class="panel-footer">
+            <div class="small-buttons">
+              <button type="button" onclick="speak(input.value, source.value)">Listen</button>
+              <button type="button" onclick="clearText()">Clear</button>
+            </div>
             <span id="count">0/5000</span>
           </div>
         </div>
-        <div>
-          <textarea id="output" placeholder="Translation" readonly aria-label="Translated text"></textarea>
-          <div class="small-buttons">
-            <button type="button" onclick="speak(output.value, target.value)">Listen</button>
-            <button type="button" onclick="copyText()">Copy</button>
+        <div class="text-panel output-panel">
+          <div class="panel-heading"><span><i class="panel-dot" style="background:#78a58b"></i>Translation</span><span>02</span></div>
+          <textarea id="output" placeholder="Your translation will appear here..." readonly aria-label="Translated text"></textarea>
+          <div class="panel-footer">
+            <div class="small-buttons">
+              <button type="button" onclick="speak(output.value, target.value)">Listen</button>
+              <button type="button" onclick="copyText()">Copy</button>
+            </div>
+            <span style="color:#9aa29b;font-size:11px">Ready to share</span>
           </div>
         </div>
       </div>
 
-      <button id="translateBtn" type="button" onclick="translateText()">Translate</button>
+      <button id="translateBtn" type="button" onclick="translateText()">Translate text&nbsp; →</button>
       <div id="error" role="status" aria-live="polite"></div>
-    </div>
-  </div>
+      <div class="hint">Quick tip: press <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to translate</div>
+    </section>
+    <footer>Made for clearer conversations · Lingua Language Translator</footer>
+  </main>
 
   <script>
     var input = document.getElementById("input");
@@ -178,7 +248,7 @@
           errorDiv.innerText = error.message || "Could not connect to the server.";
         })
         .finally(function () {
-          btn.innerText = "Translate";
+          btn.innerText = "Translate text  →";
           btn.disabled = false;
         });
     }
