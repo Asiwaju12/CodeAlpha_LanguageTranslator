@@ -1,8 +1,16 @@
 {
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/",
       "destination": "/api/index"
+    },
+    {
+      "source": "/translate",
+      "destination": "/api/index/translate"
+    },
+    {
+      "source": "/speak",
+      "destination": "/api/index/speak"
     }
   ]
 }
