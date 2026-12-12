@@ -82,6 +82,7 @@
       cursor: pointer;
     }
     #translateBtn:hover { background: #1864ab; }
+    #translateBtn:disabled { opacity: 0.7; cursor: wait; }
     #error { color: red; margin-top: 10px; }
     @media (max-width: 650px) {
       .text-areas { flex-direction: column; }
@@ -93,14 +94,14 @@
     <h1>Language Translator</h1>
     <div class="box">
       <div class="languages">
-        <select id="source">
+        <select id="source" aria-label="Source language">
           <option value="auto">Detect language</option>
           {% for name, code in languages.items() %}
           <option value="{{ code }}">{{ name }}</option>
           {% endfor %}
         </select>
-        <button id="swap" title="Swap languages">&lt;-&gt;</button>
-        <select id="target">
+        <button id="swap" type="button" title="Swap languages" aria-label="Swap languages">&lt;-&gt;</button>
+        <select id="target" aria-label="Target language">
           {% for name, code in languages.items() %}
           <option value="{{ code }}" {% if code == "hi" %}selected{% endif %}>{{ name }}</option>
           {% endfor %}
@@ -109,24 +110,24 @@
 
       <div class="text-areas">
         <div>
-          <textarea id="input" placeholder="Enter text here" maxlength="5000"></textarea>
+          <textarea id="input" placeholder="Enter text here" maxlength="5000" aria-label="Text to translate"></textarea>
           <div class="small-buttons">
-            <button onclick="speak(input.value, source.value)">Listen</button>
-            <button onclick="clearText()">Clear</button>
+            <button type="button" onclick="speak(input.value, source.value)">Listen</button>
+            <button type="button" onclick="clearText()">Clear</button>
             <span id="count">0/5000</span>
           </div>
         </div>
         <div>
-          <textarea id="output" placeholder="Translation" readonly></textarea>
+          <textarea id="output" placeholder="Translation" readonly aria-label="Translated text"></textarea>
           <div class="small-buttons">
-            <button onclick="speak(output.value, target.value)">Listen</button>
-            <button onclick="copyText()">Copy</button>
+            <button type="button" onclick="speak(output.value, target.value)">Listen</button>
+            <button type="button" onclick="copyText()">Copy</button>
           </div>
         </div>
       </div>
 
-      <button id="translateBtn" onclick="translateText()">Translate</button>
-      <div id="error"></div>
+      <button id="translateBtn" type="button" onclick="translateText()">Translate</button>
+      <div id="error" role="status" aria-live="polite"></div>
     </div>
   </div>
 
@@ -137,54 +138,73 @@
     var target = document.getElementById("target");
     var btn = document.getElementById("translateBtn");
     var errorDiv = document.getElementById("error");
+    var count = document.getElementById("count");
 
-    input.oninput = function () {
-      document.getElementById("count").innerText = input.value.length + "/5000";
-    };
+    function updateCount() {
+      count.innerText = input.value.length + "/5000";
+    }
+
+    input.oninput = updateCount;
 
     function translateText() {
       errorDiv.innerText = "";
-      if (input.value.trim() == "") {
+      if (input.value.trim() === "") {
         errorDiv.innerText = "Please enter some text first.";
         return;
       }
+
       btn.innerText = "Translating...";
       btn.disabled = true;
 
       fetch("/translate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: input.value, source: source.value, target: target.value })
-      })
-        .then(function (res) { return res.json(); })
-        .then(function (data) {
-          if (data.error) errorDiv.innerText = data.error;
-          else output.value = data.translation;
+        body: JSON.stringify({
+          text: input.value,
+          source: source.value,
+          target: target.value
         })
-        .catch(function () { errorDiv.innerText = "Could not connect to the server."; })
+      })
+        .then(function (res) {
+          return res.json().then(function (data) {
+            if (!res.ok) throw new Error(data.error || "Translation failed.");
+            return data;
+          });
+        })
+        .then(function (data) {
+          output.value = data.translation;
+        })
+        .catch(function (error) {
+          errorDiv.innerText = error.message || "Could not connect to the server.";
+        })
         .finally(function () {
           btn.innerText = "Translate";
           btn.disabled = false;
         });
     }
 
-    function copyText() {
-      if (output.value == "") return;
-      navigator.clipboard.writeText(output.value);
-      alert("Copied!");
+    async function copyText() {
+      if (output.value === "") return;
+      try {
+        await navigator.clipboard.writeText(output.value);
+        alert("Copied!");
+      } catch (error) {
+        errorDiv.innerText = "Could not copy the text. Please select and copy it manually.";
+      }
     }
 
     function clearText() {
       input.value = "";
       output.value = "";
-      document.getElementById("count").innerText = "0/5000";
+      errorDiv.innerText = "";
+      updateCount();
     }
 
-    // uses gTTS on the server, if that fails uses the browser's speech
     function speak(text, lang) {
-      if (text.trim() == "") return;
-      if (lang == "auto") lang = "en";
-      var audio = new Audio("/speak?lang=" + lang + "&text=" + encodeURIComponent(text));
+      if (text.trim() === "") return;
+      if (lang === "auto") lang = "en";
+
+      var audio = new Audio("/speak?lang=" + encodeURIComponent(lang) + "&text=" + encodeURIComponent(text));
       audio.play().catch(function () {
         var speech = new SpeechSynthesisUtterance(text);
         speech.lang = lang;
@@ -193,20 +213,22 @@
     }
 
     document.getElementById("swap").onclick = function () {
-      if (source.value == "auto") return;
+      if (source.value === "auto") return;
+
       var temp = source.value;
       source.value = target.value;
       target.value = temp;
-      if (output.value != "") {
+
+      if (output.value !== "") {
         input.value = output.value;
         output.value = "";
+        updateCount();
         translateText();
       }
     };
 
-    // ctrl + enter to translate
-    input.onkeydown = function (e) {
-      if (e.ctrlKey && e.key == "Enter") translateText();
+    input.onkeydown = function (event) {
+      if (event.ctrlKey && event.key === "Enter") translateText();
     };
   </script>
 </body>

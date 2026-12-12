@@ -1,7 +1,6 @@
 # Translation functions.
-# If GOOGLE_API_KEY is set it uses the Google Cloud Translation API,
-# if AZURE_TRANSLATOR_KEY is set it uses Microsoft Translator,
-# otherwise it uses the free Google Translate through deep-translator.
+# Uses Google Cloud or Microsoft Translator when configured, and otherwise
+# falls back to Google Translate through deep-translator.
 
 import os
 
@@ -19,36 +18,65 @@ LANGUAGES = {
     "Ukrainian": "uk", "Urdu": "ur", "Vietnamese": "vi",
 }
 
-# microsoft uses different codes for chinese
 MS_CODES = {"zh-CN": "zh-Hans", "zh-TW": "zh-Hant"}
+REQUEST_TIMEOUT = (5, 20)
 
 
 def google_cloud_translate(text, source, target, key):
     data = {"q": text, "target": target, "format": "text", "key": key}
     if source != "auto":
         data["source"] = source
-    r = requests.post("https://translation.googleapis.com/language/translate/v2", data=data)
-    r.raise_for_status()
-    return r.json()["data"]["translations"][0]["translatedText"]
+
+    response = requests.post(
+        "https://translation.googleapis.com/language/translate/v2",
+        data=data,
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+    return response.json()["data"]["translations"][0]["translatedText"]
 
 
 def microsoft_translate(text, source, target, key, region):
     params = {"api-version": "3.0", "to": MS_CODES.get(target, target)}
     if source != "auto":
         params["from"] = MS_CODES.get(source, source)
-    headers = {"Ocp-Apim-Subscription-Key": key, "Ocp-Apim-Subscription-Region": region}
-    r = requests.post("https://api.cognitive.microsofttranslator.com/translate",
-                      params=params, headers=headers, json=[{"text": text}])
-    r.raise_for_status()
-    return r.json()[0]["translations"][0]["text"]
+
+    headers = {
+        "Ocp-Apim-Subscription-Key": key,
+        "Ocp-Apim-Subscription-Region": region,
+    }
+    response = requests.post(
+        "https://api.cognitive.microsofttranslator.com/translate",
+        params=params,
+        headers=headers,
+        json=[{"text": text}],
+        timeout=REQUEST_TIMEOUT,
+    )
+    response.raise_for_status()
+    return response.json()[0]["translations"][0]["text"]
 
 
 def translate(text, source, target):
+    supported_codes = set(LANGUAGES.values())
+    if source != "auto" and source not in supported_codes:
+        raise ValueError("Unsupported source language")
+    if target not in supported_codes:
+        raise ValueError("Unsupported target language")
     if source == target:
         return text
-    if os.getenv("GOOGLE_API_KEY"):
-        return google_cloud_translate(text, source, target, os.getenv("GOOGLE_API_KEY"))
-    if os.getenv("AZURE_TRANSLATOR_KEY"):
-        return microsoft_translate(text, source, target, os.getenv("AZURE_TRANSLATOR_KEY"),
-                                   os.getenv("AZURE_TRANSLATOR_REGION", "global"))
+
+    google_key = os.getenv("GOOGLE_API_KEY")
+    if google_key:
+        return google_cloud_translate(text, source, target, google_key)
+
+    azure_key = os.getenv("AZURE_TRANSLATOR_KEY")
+    if azure_key:
+        return microsoft_translate(
+            text,
+            source,
+            target,
+            azure_key,
+            os.getenv("AZURE_TRANSLATOR_REGION", "global"),
+        )
+
     return GoogleTranslator(source=source, target=target).translate(text)

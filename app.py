@@ -1,4 +1,5 @@
 import io
+import os
 
 from flask import Flask, jsonify, render_template, request, send_file
 from gtts import gTTS
@@ -6,6 +7,7 @@ from gtts import gTTS
 from translator import LANGUAGES, translate
 
 app = Flask(__name__)
+LANGUAGE_CODES = set(LANGUAGES.values())
 
 
 @app.route("/")
@@ -15,33 +17,57 @@ def home():
 
 @app.route("/translate", methods=["POST"])
 def translate_text():
-    data = request.json
-    text = data.get("text", "").strip()
-    if not text:
-        return jsonify({"error": "Please enter some text"}), 400
+    if not request.is_json:
+        return jsonify({"error": "Please send the request as JSON."}), 400
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify({"error": "Invalid request data."}), 400
+
+    text = data.get("text")
+    source = data.get("source")
+    target = data.get("target")
+
+    if not isinstance(text, str) or not text.strip():
+        return jsonify({"error": "Please enter some text."}), 400
     if len(text) > 5000:
-        return jsonify({"error": "Text is too long (max 5000 characters)"}), 400
+        return jsonify({"error": "Text is too long (max 5000 characters)."}), 400
+    if not isinstance(source, str) or (source != "auto" and source not in LANGUAGE_CODES):
+        return jsonify({"error": "Please choose a valid source language."}), 400
+    if not isinstance(target, str) or target not in LANGUAGE_CODES:
+        return jsonify({"error": "Please choose a valid target language."}), 400
 
     try:
-        result = translate(text, data["source"], data["target"])
-    except Exception as e:
-        return jsonify({"error": "Translation failed: " + str(e)}), 500
-    return jsonify({"translation": result})
+        result = translate(text.strip(), source, target)
+        return jsonify({"translation": result})
+    except Exception:
+        app.logger.exception("Translation request failed")
+        return jsonify({"error": "Translation failed. Please try again."}), 502
 
 
-# text to speech, returns an mp3
 @app.route("/speak")
 def speak():
-    text = request.args.get("text", "")
+    text = request.args.get("text", "").strip()
     lang = request.args.get("lang", "en")
+
+    if not text:
+        return jsonify({"error": "There is no text to read."}), 400
+    if len(text) > 5000:
+        return jsonify({"error": "Text is too long to read."}), 400
+    if lang == "auto":
+        lang = "en"
+    if lang not in LANGUAGE_CODES:
+        return jsonify({"error": "Please choose a valid language."}), 400
+
     try:
         mp3 = io.BytesIO()
         gTTS(text=text, lang=lang).write_to_fp(mp3)
         mp3.seek(0)
         return send_file(mp3, mimetype="audio/mpeg")
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
+    except Exception:
+        app.logger.exception("Text-to-speech request failed")
+        return jsonify({"error": "Text-to-speech is unavailable right now."}), 502
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=os.getenv("FLASK_DEBUG") == "1")
